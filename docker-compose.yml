@@ -1,0 +1,69 @@
+services:
+  gcloud-api:
+    build: .
+    image: gcloud/api:local
+    container_name: gcloud-api
+    restart: unless-stopped
+    env_file:
+      - ./.env
+    environment:
+      APP_HOST: ${APP_HOST:-0.0.0.0}
+      APP_PORT: ${APP_PORT:-8080}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      VALIDATE_GCP_APIS: ${VALIDATE_GCP_APIS:-false}
+      CALLER_TOKENS_JSON: ${CALLER_TOKENS_JSON:-{}}
+      PROJECTS_JSON: ${PROJECTS_JSON:-{}}
+      BUCKETS_JSON: ${BUCKETS_JSON:-{}}
+      TOPICS_JSON: ${TOPICS_JSON:-{}}
+    volumes:
+      - ${FCM_CHAT_CREDENTIAL_FILE:-/srv/secrets/gcloud/qubit-9e416-fcm.json}:/run/secrets/fcm_chat.json:ro
+      - ${FCM_DPC_CREDENTIAL_FILE:-/srv/secrets/gcloud/qubit-dpc-fcm.json}:/run/secrets/fcm_dpc.json:ro
+      - ${FCM_BARION_CREDENTIAL_FILE:-/srv/secrets/gcloud/barion-fcm.json}:/run/secrets/fcm_barion.json:ro
+      - ${GCS_DEFAULT_CREDENTIAL_FILE:-/srv/secrets/gcloud/gcs-default.json}:/run/secrets/gcs_default.json:ro
+      - ${PUBSUB_DEFAULT_CREDENTIAL_FILE:-/srv/secrets/gcloud/pubsub-default.json}:/run/secrets/pubsub_default.json:ro
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - hetzner_net
+      - gcloud_internal
+
+  gcloud-admin:
+    image: google/cloud-sdk:slim
+    container_name: gcloud-admin
+    profiles:
+      - admin
+    command: ["sleep", "infinity"]
+    env_file:
+      - ./.env
+    stdin_open: true
+    tty: true
+    volumes:
+      - ${FCM_CHAT_CREDENTIAL_FILE:-/srv/secrets/gcloud/qubit-9e416-fcm.json}:/run/secrets/fcm_chat.json:ro
+      - ${FCM_DPC_CREDENTIAL_FILE:-/srv/secrets/gcloud/qubit-dpc-fcm.json}:/run/secrets/fcm_dpc.json:ro
+      - ${FCM_BARION_CREDENTIAL_FILE:-/srv/secrets/gcloud/barion-fcm.json}:/run/secrets/fcm_barion.json:ro
+      - ${GCS_DEFAULT_CREDENTIAL_FILE:-/srv/secrets/gcloud/gcs-default.json}:/run/secrets/gcs_default.json:ro
+      - ${PUBSUB_DEFAULT_CREDENTIAL_FILE:-/srv/secrets/gcloud/pubsub-default.json}:/run/secrets/pubsub_default.json:ro
+      - ./:/workspace
+    working_dir: /workspace
+    networks:
+      - hetzner_net
+      - gcloud_internal
+
+networks:
+  hetzner_net:
+    external: true
+  gcloud_internal:

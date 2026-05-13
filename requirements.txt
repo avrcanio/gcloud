@@ -1,0 +1,9 @@
+fastapi==0.118.0
+uvicorn[standard]==0.37.0
+firebase-admin==7.1.0
+google-cloud-storage==3.4.1
+google-cloud-pubsub==2.31.1
+google-api-python-client==2.177.0
+httpx==0.28.1
+pytest==8.4.2
+
